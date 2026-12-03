@@ -8,6 +8,7 @@ import FeedContent from '../../components/feed/FeedContent';
 import { ImageLightbox } from '../../components/feed/ImageLightbox';
 import AISummary from '../../components/feed/AISummary';
 import AdBanner from '../../components/feed/AdBanner';
+import MyGoolApkBanner from '../../components/feed/MyGoolApkBanner';
 import { fetchFeedData } from '../../lib/internalApi';
 import { getSummaryInput } from '../../lib/aiSummary';
 import { optimizeFeedData } from '../../lib/feedOptimizer';
@@ -94,6 +95,7 @@ const FeedPage = ({ feed, error, id, hasAISummary, adClient, adSlot }) => {
     return (
         <div style={styles.container}>
             <MetaTags feed={feed} isTelegram={false} />
+            {feed && <MyGoolApkBanner />}
             {feed && (
                 <div style={styles.header}>
                     <h1 style={styles.title}>{feed.message_title || feed.title}</h1>

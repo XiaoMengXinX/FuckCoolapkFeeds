@@ -776,3 +776,102 @@ a:active {
     max-width: 500px;
   }
 }
+
+/* MyGoolApk banner */
+:root {
+  --app-banner-bg: #f2f8f4;
+  --app-banner-border: rgba(21, 154, 108, 0.28);
+  --app-banner-title: #1b1f1d;
+  --app-banner-subtitle: #5b625e;
+  --app-banner-accent: #159a6c;
+  --app-banner-close: #8a918d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --app-banner-bg: #18231e;
+    --app-banner-border: rgba(76, 214, 160, 0.28);
+    --app-banner-title: #e6ebe8;
+    --app-banner-subtitle: #a3aca7;
+    --app-banner-accent: #2fb983;
+    --app-banner-close: #8f9893;
+  }
+}
+
+.app-banner {
+  position: relative;
+  margin: 0 0 16px;
+  border: 0.5px solid var(--app-banner-border);
+  border-radius: 16px;
+  background: var(--app-banner-bg);
+}
+
+.app-banner-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 44px 12px 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-banner-icon {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+
+.app-banner-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.app-banner-title {
+  color: var(--app-banner-title);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.app-banner-subtitle {
+  color: var(--app-banner-subtitle);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.app-banner-action {
+  flex-shrink: 0;
+  padding: 0 16px;
+  border-radius: 16px;
+  background: var(--app-banner-accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 32px;
+}
+
+.app-banner-close {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: none;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--app-banner-close);
+  cursor: pointer;
+}
+
+.app-banner-close:hover {
+  background: rgba(127, 127, 127, 0.12);
+}
