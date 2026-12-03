@@ -12,6 +12,7 @@ import { fetchFeedData } from '../../lib/internalApi';
 import { getSummaryInput } from '../../lib/aiSummary';
 import { optimizeFeedData } from '../../lib/feedOptimizer';
 import { styles } from '../../styles/feedStyles';
+import { coolapkPostUrl, detectPlatform, openCoolapk, openMyGoolApk } from '../../lib/appLink';
 
 const FeedPage = ({ feed, error, id, hasAISummary, adClient, adSlot }) => {
     const [isBarVisible, setIsBarVisible] = useState(true);
@@ -22,7 +23,9 @@ const FeedPage = ({ feed, error, id, hasAISummary, adClient, adSlot }) => {
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
     const [showLightbox, setShowLightbox] = useState(false);
     const [isPC, setIsPC] = useState(false);
-    const [isAndroid, setIsAndroid] = useState(false);
+    const [platform, setPlatform] = useState('desktop');
+    // myGoolApkMissing says a tap did not open MyGoolApk, so the next opens Coolapk.
+    const [myGoolApkMissing, setMyGoolApkMissing] = useState(false);
     const [formattedDate, setFormattedDate] = useState('');
     const [isMarkdownEnabled, setIsMarkdownEnabled] = useState(false);
     const [isReplyLoading, setIsReplyLoading] = useState(true);
@@ -30,7 +33,7 @@ const FeedPage = ({ feed, error, id, hasAISummary, adClient, adSlot }) => {
     useEffect(() => {
         const checkIsPC = () => setIsPC(window.matchMedia("(min-width: 768px)").matches);
         checkIsPC();
-        setIsAndroid(/Android/i.test(navigator.userAgent));
+        setPlatform(detectPlatform());
         window.addEventListener('resize', checkIsPC);
         if (feed) {
             setFormattedDate(new Date(feed.dateline * 1000).toLocaleString());
@@ -85,6 +88,8 @@ const FeedPage = ({ feed, error, id, hasAISummary, adClient, adSlot }) => {
     };
 
     if (error) return <div style={styles.centered}>Error: {error}</div>;
+
+    const coolapkUrl = coolapkPostUrl(id, feed?.feedType);
 
     return (
         <div style={styles.container}>
@@ -159,15 +164,17 @@ const FeedPage = ({ feed, error, id, hasAISummary, adClient, adSlot }) => {
                 <div style={styles.floatingBarContainer}>
                     <div style={styles.floatingBar}>
                         <a
-                            href={isAndroid
-                                ? `coolmarket://www.coolapk.com/feed/${id}`
-                                : `https://www.coolapk.com/${feed && feed.feedType === 'picture' ? 'picture' : 'feed'}/${id}`
-                            }
-                            target="_blank"
+                            href={coolapkUrl}
+                            target={platform === 'desktop' ? '_blank' : undefined}
                             rel="noopener noreferrer"
+                            onClick={platform === 'desktop' ? undefined : (e) => {
+                                e.preventDefault();
+                                if (myGoolApkMissing) openCoolapk(platform, coolapkUrl);
+                                else openMyGoolApk(platform, id, () => setMyGoolApkMissing(true));
+                            }}
                             style={styles.originalLinkButton}
                         >
-                            {isAndroid ? 'APP 内打开' : '打开原链接'}
+                            {platform === 'desktop' ? '打开原链接' : myGoolApkMissing ? '在酷安 APP 打开' : 'APP 内打开'}
                         </a>
                         <button onClick={() => setIsBarVisible(false)} style={styles.closeButton}>&times;</button>
                     </div>
