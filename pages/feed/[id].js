@@ -13,7 +13,7 @@ import { fetchFeedData } from '../../lib/internalApi';
 import { getSummaryInput } from '../../lib/aiSummary';
 import { optimizeFeedData } from '../../lib/feedOptimizer';
 import { styles } from '../../styles/feedStyles';
-import { coolapkPostUrl, detectPlatform, openCoolapk, openMyGoolApk } from '../../lib/appLink';
+import { coolapkPostUrl, detectPlatform, openCoolapk, openMyGoolApk, readOpenApp, saveOpenApp } from '../../lib/appLink';
 
 const FeedPage = ({ feed, error, id, hasAISummary, adClient, adSlot }) => {
     const [isBarVisible, setIsBarVisible] = useState(true);
@@ -25,8 +25,8 @@ const FeedPage = ({ feed, error, id, hasAISummary, adClient, adSlot }) => {
     const [showLightbox, setShowLightbox] = useState(false);
     const [isPC, setIsPC] = useState(false);
     const [platform, setPlatform] = useState('desktop');
-    // myGoolApkMissing says a tap did not open MyGoolApk, so the next opens Coolapk.
-    const [myGoolApkMissing, setMyGoolApkMissing] = useState(false);
+    const [openApp, setOpenApp] = useState('coolapk');
+    const [isAppMenuOpen, setIsAppMenuOpen] = useState(false);
     const [formattedDate, setFormattedDate] = useState('');
     const [isMarkdownEnabled, setIsMarkdownEnabled] = useState(false);
     const [isReplyLoading, setIsReplyLoading] = useState(true);
@@ -35,6 +35,7 @@ const FeedPage = ({ feed, error, id, hasAISummary, adClient, adSlot }) => {
         const checkIsPC = () => setIsPC(window.matchMedia("(min-width: 768px)").matches);
         checkIsPC();
         setPlatform(detectPlatform());
+        setOpenApp(readOpenApp());
         window.addEventListener('resize', checkIsPC);
         if (feed) {
             setFormattedDate(new Date(feed.dateline * 1000).toLocaleString());
@@ -91,6 +92,11 @@ const FeedPage = ({ feed, error, id, hasAISummary, adClient, adSlot }) => {
     if (error) return <div style={styles.centered}>Error: {error}</div>;
 
     const coolapkUrl = coolapkPostUrl(id, feed?.feedType);
+    const chooseApp = (app) => {
+        setOpenApp(app);
+        saveOpenApp(app);
+        setIsAppMenuOpen(false);
+    };
 
     return (
         <div style={styles.container}>
@@ -164,21 +170,50 @@ const FeedPage = ({ feed, error, id, hasAISummary, adClient, adSlot }) => {
             )}
             {isBarVisible && (
                 <div style={styles.floatingBarContainer}>
-                    <div style={styles.floatingBar}>
+                    <div style={{ ...styles.floatingBar, paddingRight: 0 }}>
                         <a
                             href={coolapkUrl}
                             target={platform === 'desktop' ? '_blank' : undefined}
                             rel="noopener noreferrer"
-                            onClick={platform === 'desktop' ? undefined : (e) => {
+                            onClick={(e) => {
+                                if (openApp === 'mygoolapk') openMyGoolApk(platform, id);
+                                else if (platform !== 'desktop') openCoolapk(platform, coolapkUrl);
+                                else return;
                                 e.preventDefault();
-                                if (myGoolApkMissing) openCoolapk(platform, coolapkUrl);
-                                else openMyGoolApk(platform, id, () => setMyGoolApkMissing(true));
                             }}
                             style={styles.originalLinkButton}
                         >
-                            {platform === 'desktop' ? '打开原链接' : myGoolApkMissing ? '在酷安 APP 打开' : 'APP 内打开'}
+                            {openApp === 'mygoolapk' ? '在 MyGoolApk 打开' : platform === 'desktop' ? '打开原链接' : '在酷安 APP 打开'}
                         </a>
-                        <button onClick={() => setIsBarVisible(false)} style={styles.closeButton}>&times;</button>
+                        <button
+                            type="button"
+                            className="open-app-toggle"
+                            aria-label="选择打开方式"
+                            aria-expanded={isAppMenuOpen}
+                            onClick={() => setIsAppMenuOpen(!isAppMenuOpen)}
+                        >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="m6 9 6 6 6-6" />
+                            </svg>
+                        </button>
+                        {isAppMenuOpen && <div className="open-app-backdrop" onClick={() => setIsAppMenuOpen(false)} />}
+                        <div className={isAppMenuOpen ? 'open-app-menu open' : 'open-app-menu'} role="menu">
+                            {[['coolapk', platform === 'desktop' ? '酷安网页' : '酷安'], ['mygoolapk', 'MyGoolApk']].map(([app, name]) => (
+                                <button key={app} type="button" role="menuitemradio" aria-checked={openApp === app} onClick={() => chooseApp(app)}>
+                                    {name}
+                                    {openApp === app && (
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                            <path d="M5 12.5 10 17.5 19 7" />
+                                        </svg>
+                                    )}
+                                </button>
+                            ))}
+                        </div>
+                        <button type="button" className="open-app-close" aria-label="关闭" onClick={() => setIsBarVisible(false)}>
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                                <path d="M18 6 6 18M6 6l12 12" />
+                            </svg>
+                        </button>
                     </div>
                 </div>
             )}

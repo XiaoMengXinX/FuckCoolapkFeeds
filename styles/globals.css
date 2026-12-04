@@ -856,3 +856,110 @@ a:active {
   background: var(--ai-summary-separator);
 }
 
+/* Open-in-app choice */
+.open-app-toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 50px;
+  margin-left: 14px;
+  padding: 0 4px 0 0;
+  border: none;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+}
+
+.open-app-toggle svg {
+  transition: transform 250ms ease-out;
+}
+
+.open-app-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.open-app-toggle::before {
+  content: '';
+  position: absolute;
+  top: 13px;
+  bottom: 13px;
+  left: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.open-app-close {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 1px solid var(--ai-summary-border);
+  border-radius: 18px;
+  background: var(--ai-summary-bg);
+  color: var(--icon-color);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+}
+
+.open-app-backdrop {
+  position: fixed;
+  inset: 0;
+}
+
+.open-app-menu {
+  position: absolute;
+  bottom: 58px;
+  left: 50%;
+  min-width: 160px;
+  padding: 4px 0;
+  transform: translate(-50%, 8px) scale(0.96);
+  transform-origin: 50% 100%;
+  border: 1px solid var(--ai-summary-border);
+  border-radius: 8px;
+  background: var(--ai-summary-bg);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 250ms ease-out, transform 250ms ease-out, visibility 0s 250ms;
+}
+
+.open-app-menu.open {
+  transform: translateX(-50%);
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .open-app-toggle svg,
+  .open-app-menu {
+    transition: none;
+  }
+}
+
+.open-app-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 14px;
+  border: none;
+  background: transparent;
+  color: var(--ai-summary-content-color);
+  font-size: 15px;
+  line-height: 44px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.open-app-menu svg {
+  color: var(--reply-link);
+}
