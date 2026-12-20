@@ -1,4 +1,7 @@
 import { SITE_ORIGIN, getFeedUrl } from '../lib/siteConfig';
+import { fetchFeedList } from '../lib/internalApi';
+
+const DEFAULT_FEED_LIMIT = 20;
 
 const escapeXml = (value) => String(value)
     .replace(/&/g, '&amp;')
@@ -7,11 +10,42 @@ const escapeXml = (value) => String(value)
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
 
-const getAllowedFeedIds = () => [...new Set([
-    ...(process.env.SITEMAP_FEED_IDS || '').split(','),
-])]
-    .map((id) => id.trim())
-    .filter((id) => /^\d+$/.test(id));
+const getFeedLimit = () => {
+    const value = Number.parseInt(process.env.SITEMAP_FEED_LIMIT || '', 10);
+    return Number.isInteger(value) && value > 0 ? value : DEFAULT_FEED_LIMIT;
+};
+
+const toLastModified = (dateline) => {
+    const timestamp = Number(dateline);
+    if (!Number.isFinite(timestamp) || timestamp <= 0) return null;
+
+    const date = new Date(timestamp * 1000);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+};
+
+const getSitemapFeedEntries = async (req) => {
+    try {
+        const feeds = await fetchFeedList(req, 'headlines?page=1');
+        const seen = new Set();
+
+        return feeds
+            .slice(0, getFeedLimit())
+            .map((feed) => {
+                const id = String(feed.id || '');
+                if (!/^\d+$/.test(id) || seen.has(id)) return null;
+                seen.add(id);
+
+                return {
+                    loc: getFeedUrl(id),
+                    lastmod: toLastModified(feed.dateline),
+                };
+            })
+            .filter(Boolean);
+    } catch (error) {
+        console.error('Failed to load feed IDs for sitemap:', error);
+        return [];
+    }
+};
 
 const renderUrl = ({ loc, lastmod }) => [
     '  <url>',
@@ -20,12 +54,10 @@ const renderUrl = ({ loc, lastmod }) => [
     '  </url>',
 ].filter(Boolean).join('\n');
 
-const renderSitemap = () => {
+const renderSitemap = (feedEntries) => {
     const urls = [
         { loc: `${SITE_ORIGIN}/` },
-        ...getAllowedFeedIds().map((id) => ({
-            loc: getFeedUrl(id),
-        })),
+        ...feedEntries,
     ];
 
     return [
@@ -36,10 +68,11 @@ const renderSitemap = () => {
     ].join('\n');
 };
 
-export async function getServerSideProps({ res }) {
+export async function getServerSideProps({ req, res }) {
+    const feedEntries = await getSitemapFeedEntries(req);
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400');
-    res.write(renderSitemap());
+    res.write(renderSitemap(feedEntries));
     res.end();
 
     return { props: {} };
