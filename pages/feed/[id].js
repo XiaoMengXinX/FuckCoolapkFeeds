@@ -14,7 +14,6 @@ import { getSummaryInput } from '../../lib/aiSummary';
 import { optimizeFeedData } from '../../lib/feedOptimizer';
 import { styles } from '../../styles/feedStyles';
 import { coolapkPostUrl, detectPlatform, openCoolapk, openMyGoolApk, readOpenApp, saveOpenApp } from '../../lib/appLink';
-import { getFeedUrl } from '../../lib/siteConfig';
 
 const FeedPage = ({ feed, error, id, hasAISummary, adClient, adSlot }) => {
     const [isBarVisible, setIsBarVisible] = useState(true);
@@ -93,6 +92,7 @@ const FeedPage = ({ feed, error, id, hasAISummary, adClient, adSlot }) => {
     if (error) return <div style={styles.centered}>Error: {error}</div>;
 
     const coolapkUrl = coolapkPostUrl(id, feed?.feedType);
+    const topic = feed?.ttitle?.replace(/\s+/g, '');
     const chooseApp = (app) => {
         setOpenApp(app);
         saveOpenApp(app);
@@ -101,10 +101,19 @@ const FeedPage = ({ feed, error, id, hasAISummary, adClient, adSlot }) => {
 
     return (
         <div style={styles.container}>
-            <MetaTags feed={feed} isTelegram={false} canonicalUrl={getFeedUrl(id)} />
+            <MetaTags feed={feed} isTelegram={false} id={id} />
             {feed && <MyGoolApkBanner />}
             {feed && (
                 <div style={styles.header}>
+                    <nav aria-label="面包屑导航" style={internalNavStyle}>
+                        <a href="/">Coolapk1s首页</a>
+                        {topic && (
+                            <>
+                                <span aria-hidden="true">/</span>
+                                <a href={`/t/${encodeURIComponent(topic)}`}>#{feed.ttitle}</a>
+                            </>
+                        )}
+                    </nav>
                     <h1 style={styles.title}>{feed.message_title || feed.title}</h1>
                     <div style={styles.userInfo}>
                         <img src={proxyImage(feed.userAvatar)} alt={feed.username} style={styles.avatar} />
@@ -234,6 +243,16 @@ const replyContainerStyle = {
     marginTop: '0px',
     paddingTop: '0',
     minHeight: '80px',
+};
+
+const internalNavStyle = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    marginBottom: '12px',
+    fontSize: '13px',
+    color: '#888',
+    flexWrap: 'wrap',
 };
 
 const replyIframeStyle = {

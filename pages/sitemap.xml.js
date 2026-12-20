@@ -1,17 +1,9 @@
 import { SITE_ORIGIN, getFeedUrl } from '../lib/siteConfig';
 import { fetchFeedList } from '../lib/internalApi';
+import { isIndexableFeed } from '../lib/feedSeo';
 
 const DEFAULT_FEED_LIMIT = 20;
-const INDEXABLE_FEED_TYPES = new Set([
-    'feed',
-    'comment',
-    'picture',
-    'question',
-    'answer',
-    'rating',
-    'feedArticle',
-    'productAlbum',
-]);
+const RANKING_PAGES = [1, 2, 3];
 
 const escapeXml = (value) => String(value)
     .replace(/&/g, '&amp;')
@@ -33,56 +25,26 @@ const toLastModified = (dateline) => {
     return Number.isNaN(date.getTime()) ? null : date.toISOString();
 };
 
-const hasVisibleText = (value) => {
-    if (typeof value !== 'string') return false;
-
-    return value
-        .replace(/<!--[\s\S]*?-->/g, ' ')
-        .replace(/<[^>]*>/g, ' ')
-        .replace(/&nbsp;/gi, ' ')
-        .trim()
-        .length > 0;
-};
-
-const hasMedia = (feed) => (
-    Boolean(feed.message_cover || feed.pic) ||
-    (Array.isArray(feed.picArr) && feed.picArr.some(Boolean))
-);
-
-const isIndexableFeed = (feed) => {
-    if (!feed || !INDEXABLE_FEED_TYPES.has(feed.feedType)) return false;
-
-    return (
-        hasVisibleText(feed.message_title) ||
-        hasVisibleText(feed.title) ||
-        hasVisibleText(feed.message) ||
-        hasMedia(feed)
-    );
-};
-
 const getSitemapFeedEntries = async (req) => {
-    try {
-        const feeds = await fetchFeedList(req, 'headlines?page=1');
-        const seen = new Set();
-
-        return feeds
-            .filter(isIndexableFeed)
-            .map((feed) => {
-                const id = String(feed.id || '');
-                if (!/^\d+$/.test(id) || seen.has(id)) return null;
-                seen.add(id);
-
-                return {
-                    loc: getFeedUrl(id),
-                    lastmod: toLastModified(feed.dateline),
-                };
-            })
-            .filter(Boolean)
-            .slice(0, getFeedLimit());
-    } catch (error) {
-        console.error('Failed to load feed IDs for sitemap:', error);
-        return [];
+    const results = await Promise.allSettled([
+        ...RANKING_PAGES.map(page => fetchFeedList(req, `headlines?page=${page}`)),
+        ...RANKING_PAGES.map(page => fetchFeedList(req, `headlines?source=weekly-article&page=${page}`, { expandCards: true })),
+    ]);
+    const entries = new Map();
+    let incomplete = false;
+    for (const result of results) {
+        if (result.status === 'rejected') {
+            console.error('Failed to load sitemap ranking page:', result.reason);
+            incomplete = true;
+            continue;
+        }
+        for (const feed of result.value) {
+            const id = String(feed.id || '');
+            if (!/^[1-9]\d*$/.test(id) || entries.has(id) || !isIndexableFeed(feed)) continue;
+            entries.set(id, { loc: getFeedUrl(id), lastmod: toLastModified(feed.dateline) });
+        }
     }
+    return { feedEntries: [...entries.values()].slice(0, getFeedLimit()), incomplete };
 };
 
 const renderUrl = ({ loc, lastmod }) => [
@@ -107,9 +69,11 @@ const renderSitemap = (feedEntries) => {
 };
 
 export async function getServerSideProps({ req, res }) {
-    const feedEntries = await getSitemapFeedEntries(req);
+    const { feedEntries, incomplete } = await getSitemapFeedEntries(req);
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400');
+    res.setHeader('Cache-Control', incomplete || feedEntries.length === 0
+        ? 'no-store'
+        : 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400');
     res.write(renderSitemap(feedEntries));
     res.end();
 
