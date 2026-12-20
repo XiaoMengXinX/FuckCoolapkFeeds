@@ -5,6 +5,7 @@ import { processHtmlLinks } from '../../lib/linkProcessor';
 import { detectMarkdown, decodeEntities } from '../../lib/markdownProcessor';
 import { getMarkdownRenderer } from '../../lib/markdownRenderer';
 import { proxyImage } from '../../lib/imageProxy';
+import { getFeedUrl } from '../../lib/siteConfig';
 import { getFeedPlainText, parseArticleParts } from '../../lib/feedText';
 
 const md = getMarkdownRenderer();
@@ -166,7 +167,7 @@ const InstantViewPage = ({ feed, error, id, isMarkdownEnabled }) => {
                 ` }} />
             </Head>
             <div className="iv-container">
-                <MetaTags feed={feed} isTelegram={true} />
+                <MetaTags feed={feed} isTelegram={true} canonicalUrl={getFeedUrl(id)} />
                 <header className="iv-page-header"></header>
                 <article>
                     {feed.message_cover && (

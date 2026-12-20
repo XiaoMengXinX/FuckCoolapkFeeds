@@ -14,6 +14,7 @@ import { getSummaryInput } from '../../lib/aiSummary';
 import { optimizeFeedData } from '../../lib/feedOptimizer';
 import { styles } from '../../styles/feedStyles';
 import { coolapkPostUrl, detectPlatform, openCoolapk, openMyGoolApk, readOpenApp, saveOpenApp } from '../../lib/appLink';
+import { getFeedUrl } from '../../lib/siteConfig';
 
 const FeedPage = ({ feed, error, id, hasAISummary, adClient, adSlot }) => {
     const [isBarVisible, setIsBarVisible] = useState(true);
@@ -100,7 +101,7 @@ const FeedPage = ({ feed, error, id, hasAISummary, adClient, adSlot }) => {
 
     return (
         <div style={styles.container}>
-            <MetaTags feed={feed} isTelegram={false} />
+            <MetaTags feed={feed} isTelegram={false} canonicalUrl={getFeedUrl(id)} />
             {feed && <MyGoolApkBanner />}
             {feed && (
                 <div style={styles.header}>

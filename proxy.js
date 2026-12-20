@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 
 const LOCAL_HOST_PATTERN = /^(localhost|127(?:\.\d{1,3}){3}|\[::1\])(?::\d+)?$/i;
-const RESERVED_PATH_PATTERN = /^\/(?:api|feed|iv|reply|headlines|t|_next|picture|summary)(?:\/|$)/;
+const RESERVED_PATH_PATTERN = /^\/(?:api|feed|iv|reply|headlines|t|_next|picture|summary)(?:\/|$)|^\/(?:robots[.]txt|sitemap[.]xml)$/;
 const ARCHIVE_UA_PATTERN = /(telegram|archive\.org|ia_archiver)/i;
 
 function redirectToPath(request, url, status = 301) {
