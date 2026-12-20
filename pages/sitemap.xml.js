@@ -2,6 +2,16 @@ import { SITE_ORIGIN, getFeedUrl } from '../lib/siteConfig';
 import { fetchFeedList } from '../lib/internalApi';
 
 const DEFAULT_FEED_LIMIT = 20;
+const INDEXABLE_FEED_TYPES = new Set([
+    'feed',
+    'comment',
+    'picture',
+    'question',
+    'answer',
+    'rating',
+    'feedArticle',
+    'productAlbum',
+]);
 
 const escapeXml = (value) => String(value)
     .replace(/&/g, '&amp;')
@@ -23,13 +33,40 @@ const toLastModified = (dateline) => {
     return Number.isNaN(date.getTime()) ? null : date.toISOString();
 };
 
+const hasVisibleText = (value) => {
+    if (typeof value !== 'string') return false;
+
+    return value
+        .replace(/<!--[\s\S]*?-->/g, ' ')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .trim()
+        .length > 0;
+};
+
+const hasMedia = (feed) => (
+    Boolean(feed.message_cover || feed.pic) ||
+    (Array.isArray(feed.picArr) && feed.picArr.some(Boolean))
+);
+
+const isIndexableFeed = (feed) => {
+    if (!feed || !INDEXABLE_FEED_TYPES.has(feed.feedType)) return false;
+
+    return (
+        hasVisibleText(feed.message_title) ||
+        hasVisibleText(feed.title) ||
+        hasVisibleText(feed.message) ||
+        hasMedia(feed)
+    );
+};
+
 const getSitemapFeedEntries = async (req) => {
     try {
         const feeds = await fetchFeedList(req, 'headlines?page=1');
         const seen = new Set();
 
         return feeds
-            .slice(0, getFeedLimit())
+            .filter(isIndexableFeed)
             .map((feed) => {
                 const id = String(feed.id || '');
                 if (!/^\d+$/.test(id) || seen.has(id)) return null;
@@ -40,7 +77,8 @@ const getSitemapFeedEntries = async (req) => {
                     lastmod: toLastModified(feed.dateline),
                 };
             })
-            .filter(Boolean);
+            .filter(Boolean)
+            .slice(0, getFeedLimit());
     } catch (error) {
         console.error('Failed to load feed IDs for sitemap:', error);
         return [];
