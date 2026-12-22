@@ -178,11 +178,12 @@ const InstantViewPage = ({ feed, error, id, isMarkdownEnabled }) => {
                     )}
                     <h1 className="iv-title">{feed.message_title || feed.title}</h1>
                     <section className="iv-content-section">
-                        <p className="iv-source-link">
+                        {/* Telegram leaves a larger gap between the byline and a paragraph than before a footer. */}
+                        <footer className="iv-source-link">
                             <a href={`https://www.coolapk.com/${feed.feedType === 'picture' ? 'picture' : 'feed'}/${id}`} rel="noopener noreferrer" className="iv-link">
                                 查看原文
                             </a>
-                        </p>
+                        </footer>
                         <p></p>
                         {renderMessage()}
                         {renderProductAlbum()}
