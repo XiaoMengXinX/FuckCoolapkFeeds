@@ -1,5 +1,5 @@
 import FeedListFrame from '../../../components/feed/FeedListFrame';
-import { fetchFeedList } from '../../../lib/internalApi';
+import { fetchFeedList, setApiErrorResponse } from '../../../lib/internalApi';
 
 const MAX_PAGES = 5;
 
@@ -22,7 +22,7 @@ export async function getServerSideProps({ req, res, params }) {
         res.setHeader('Cache-Control', 'public, max-age=1800, s-maxage=3600, stale-while-revalidate=0');
         return { props: { feeds, page, error: null } };
     } catch (err) {
-        res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60, stale-while-revalidate=0');
+        setApiErrorResponse(res, err);
         return { props: { feeds: [], page, error: err.message } };
     }
 }

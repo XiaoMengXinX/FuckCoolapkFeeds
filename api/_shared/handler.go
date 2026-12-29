@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-const requestTimeout = 5 * time.Second
+const requestTimeout = 10 * time.Second
 
 // Begin has already written the error response when ok is false.
 func Begin(w http.ResponseWriter, r *http.Request) (ctx context.Context, cancel context.CancelFunc, ok bool) {
@@ -60,6 +60,7 @@ func parseInt(w http.ResponseWriter, name, value string) (int, bool) {
 }
 
 func Fail(w http.ResponseWriter, err error, logContext string) {
+	w.Header().Set("Cache-Control", "no-store")
 	if errors.Is(err, context.DeadlineExceeded) {
 		log.Printf("Request timed out for %s: %v", logContext, err)
 		http.Error(w, "The request to Coolapk API timed out", http.StatusGatewayTimeout)
@@ -71,7 +72,11 @@ func Fail(w http.ResponseWriter, err error, logContext string) {
 
 func Write(w http.ResponseWriter, statusCode int, body string) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Cache-Control", "s-maxage=600, stale-while-revalidate=0")
+	if statusCode >= http.StatusBadRequest {
+		w.Header().Set("Cache-Control", "no-store")
+	} else {
+		w.Header().Set("Cache-Control", "s-maxage=600, stale-while-revalidate=0")
+	}
 	if statusCode == 0 {
 		statusCode = http.StatusOK
 	}

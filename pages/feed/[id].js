@@ -9,7 +9,7 @@ import { ImageLightbox } from '../../components/feed/ImageLightbox';
 import AISummary from '../../components/feed/AISummary';
 import AdBanner from '../../components/feed/AdBanner';
 import MyGoolApkBanner from '../../components/feed/MyGoolApkBanner';
-import { fetchFeedData } from '../../lib/internalApi';
+import { fetchFeedPage } from '../../lib/internalApi';
 import { getSummaryInput } from '../../lib/aiSummary';
 import { optimizeFeedData } from '../../lib/feedOptimizer';
 import { styles } from '../../styles/feedStyles';
@@ -267,14 +267,7 @@ export async function getServerSideProps(context) {
     const { res, params, req } = context;
     const { id } = params;
 
-    const { feed, error } = await fetchFeedData(id, req);
-
-    if (feed) {
-        res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=3600');
-    } else {
-        res.statusCode = 404;
-        res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60, stale-while-revalidate=0');
-    }
+    const { feed, error } = await fetchFeedPage(id, req, res);
 
     return {
         props: {

@@ -1,6 +1,6 @@
 import Head from 'next/head';
 import MetaTags from '../../components/feed/MetaTags';
-import { fetchFeedData } from '../../lib/internalApi';
+import { fetchFeedPage } from '../../lib/internalApi';
 import { processHtmlLinks } from '../../lib/linkProcessor';
 import { detectMarkdown, decodeEntities } from '../../lib/markdownProcessor';
 import { getMarkdownRenderer } from '../../lib/markdownRenderer';
@@ -201,14 +201,7 @@ export async function getServerSideProps(context) {
     const { res, params, req } = context;
     const { id } = params;
 
-    const { feed, error } = await fetchFeedData(id, req);
-
-    if (feed) {
-        res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=3600');
-    } else {
-        res.statusCode = 404;
-        res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=60, stale-while-revalidate=0');
-    }
+    const { feed, error } = await fetchFeedPage(id, req, res);
 
     return {
         props: {

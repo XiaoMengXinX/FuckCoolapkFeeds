@@ -1,6 +1,6 @@
 import Head from 'next/head';
 import ReplyList, { ReplyListStyles } from '../../components/feed/ReplyList';
-import { fetchHotReplies } from '../../lib/internalApi';
+import { fetchHotReplies, setApiErrorResponse } from '../../lib/internalApi';
 import { optimizeReplyData } from '../../lib/feedOptimizer';
 
 const ReplyPageStyles = `
@@ -71,22 +71,17 @@ const ReplyPage = ({ replies }) => {
 export async function getServerSideProps({ params, req, res }) {
     const { id } = params;
 
-    const replies = await fetchHotReplies(id, req);
-    const isError = replies === null;
-
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-    res.setHeader(
-        'Cache-Control',
-        isError
-            ? 'public, max-age=60, s-maxage=60, stale-while-revalidate=0'
-            : 'public, max-age=3600, s-maxage=21600, stale-while-revalidate=0'
-    );
 
-    return {
-        props: {
-            replies: (replies ?? []).map(optimizeReplyData),
-        },
-    };
+    try {
+        const replies = await fetchHotReplies(id, req);
+        res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=21600, stale-while-revalidate=0');
+        return { props: { replies: replies.map(optimizeReplyData) } };
+    } catch (error) {
+        console.error(`fetchHotReplies failed for id ${id}:`, error);
+        setApiErrorResponse(res, error);
+        return { props: { replies: [] } };
+    }
 }
 
 export default ReplyPage;

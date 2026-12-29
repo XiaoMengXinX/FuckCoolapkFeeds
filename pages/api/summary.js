@@ -1,4 +1,4 @@
-import { fetchFeedData } from '../../lib/internalApi';
+import { fetchFeedData, setApiErrorResponse } from '../../lib/internalApi';
 import { getSummaryInput, streamAISummary } from '../../lib/aiSummary';
 
 // Limits on new generations, which spend model tokens. Cache hits are never counted.
@@ -97,18 +97,20 @@ function takeQuota(ip) {
     return true;
 }
 
-// Resolves to { status: 'eligible', input } | { status: 'ineligible' } | { status: 'missing' }.
 // Concurrent requests for the same feed share one Coolapk fetch.
 function lookupFeed(id, req) {
     const cached = lookups.get(id);
     if (cached && cached.expiresAt > Date.now()) return cached.result;
 
     const entry = { expiresAt: Infinity };
-    entry.result = fetchFeedData(id, req).then(({ feed }) => {
+    entry.result = fetchFeedData(id, req).then((feed) => {
         const input = feed && getSummaryInput(feed);
         const result = input ? { status: 'eligible', input } : { status: feed ? 'ineligible' : 'missing' };
         entry.expiresAt = Date.now() + LOOKUP_TTL_MS[result.status];
         return result;
+    }, (error) => {
+        entry.expiresAt = 0;
+        throw error;
     });
     lookups.set(id, entry);
     return entry.result;
@@ -184,7 +186,13 @@ export default async function handler(req, res) {
     const ip = clientIp(req);
     if (!hasQuota(ip)) return sendStatus(res, 429);
 
-    const lookup = await lookupFeed(id, req);
+    let lookup;
+    try {
+        lookup = await lookupFeed(id, req);
+    } catch (error) {
+        setApiErrorResponse(res, error);
+        return res.end();
+    }
     if (lookup.status === 'missing') return sendStatus(res, 404, MISSING_CACHE_CONTROL);
     if (lookup.status === 'ineligible') return sendStatus(res, 404, INELIGIBLE_CACHE_CONTROL);
 
